@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 242 244 250; --surface: 255 255 255; --ink: 13 22 51; --muted: 83 96 126; --line: 223 227 239;
+  --brand: 59 52 214; --brand-ink: 255 255 255; --hl: 255 210 94; --hl-ink: 58 43 0; --tint: 232 233 251;
+  --ok: 14 122 85; --ok-bg: 221 243 234; --warn: 138 90 0; --warn-bg: 255 240 204; --bad: 180 49 13; --bad-bg: 253 227 218;
+}
+.dark {
+  --bg: 11 16 38; --surface: 20 27 61; --ink: 238 240 255; --muted: 154 163 204; --line: 37 48 95;
+  --brand: 123 116 255; --brand-ink: 11 16 38; --tint: 30 39 87;
+  --ok: 89 214 164; --ok-bg: 18 57 47; --warn: 255 210 94; --warn-bg: 58 48 18; --bad: 255 156 122; --bad-bg: 64 32 26;
+}
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-bg font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply font-display font-semibold tracking-tight; }
+  :focus-visible { outline: 3px solid rgb(var(--brand)); outline-offset: 2px; border-radius: 8px; }
+}
+@layer components {
+  .hl { background: rgb(var(--hl)); color: rgb(var(--hl-ink)); padding: 0 2px; border-radius: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
