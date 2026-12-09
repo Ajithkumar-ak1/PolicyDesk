@@ -1,6 +1,10 @@
+import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
+
+import httpx
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +19,18 @@ from app.schemas.health import DependencyStatus, HealthResponse, QdrantStatus
 from app.scripts.init_qdrant import ensure_qdrant_collection
 
 logger = logging.getLogger(__name__)
+
+
+async def _keepalive_loop(base_url: str, interval_seconds: int = 840) -> None:
+    """Ping /health periodically to prevent free-tier inactivity shutdown."""
+    url = f"{base_url.rstrip('/')}/health"
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        while True:
+            await asyncio.sleep(interval_seconds)
+            try:
+                await client.get(url)
+            except Exception as exc:
+                logger.debug("Keepalive ping failed: %s", exc)
 
 
 @asynccontextmanager
@@ -40,7 +56,19 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         except Exception as exc:
             logger.warning("Qdrant startup collection check failed: %s", exc)
 
+    keepalive_task: asyncio.Task[None] | None = None
+    keepalive_url = os.getenv("KEEPALIVE_URL") or os.getenv("RENDER_EXTERNAL_URL")
+    if keepalive_url:
+        keepalive_task = asyncio.create_task(_keepalive_loop(keepalive_url))
+
     yield
+
+    if keepalive_task is not None:
+        keepalive_task.cancel()
+        try:
+            await keepalive_task
+        except asyncio.CancelledError:
+            pass
     await db_manager.close()
 
 
